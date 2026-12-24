@@ -1081,3 +1081,82 @@ set:
     (recipe_body
       (recipe_line
         (text)))))
+
+================================================================================
+module paths in dependencies and aliases: upstream issue 206
+================================================================================
+
+alias x := m::y
+b: m::c (n::d v) && e::f
+    echo
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (alias
+    (identifier)
+    (identifier)
+    (identifier))
+  (recipe
+    (recipe_header
+      (identifier)
+      (dependencies
+        (dependency
+          (identifier)
+          (identifier))
+        (dependency
+          (dependency_expression
+            (identifier)
+            (identifier)
+            (expression
+              (value
+                (identifier)))))
+        (dependency
+          (identifier)
+          (identifier))))
+    (recipe_body
+      (recipe_line
+        (text)))))
+
+================================================================================
+hash after a backslash in a recipe body: upstream issue 215
+================================================================================
+
+push:
+    nix build .\#{{ drv }} | cachix push x
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (recipe
+    (recipe_header
+      (identifier))
+    (recipe_body
+      (recipe_line
+        (text)
+        (interpolation
+          (expression
+            (value
+              (identifier))))
+        (text)))))
+
+================================================================================
+recipe line prefix with a question mark
+================================================================================
+
+foo:
+    ?test -f x
+    @?true
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (recipe
+    (recipe_header
+      (identifier))
+    (recipe_body
+      (recipe_line
+        (text))
+      (recipe_line
+        (recipe_line_prefix)
+        (text)))))

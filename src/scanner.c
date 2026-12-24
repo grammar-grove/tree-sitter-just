@@ -62,6 +62,7 @@
 #endif
 
 #define SBYTES sizeof(Scanner)
+#define MAX_BRACE_RUN 256
 
 enum TokenType {
   INDENT,
@@ -120,6 +121,7 @@ void tree_sitter_just_external_scanner_deserialize(void *payload,
   Scanner *ptr = (Scanner *)payload;
   if (length == 0) {
     ptr->prev_indent = 0;
+    ptr->advance_brace_count = 0;
     ptr->has_seen_eof = false;
     return;
   }
@@ -290,6 +292,18 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
           while (lexer->lookahead == '{') { // more braces!
             scanner->advance_brace_count++;
             advance(lexer);
+
+            // Every position of a long run would rescan the rest of the line,
+            // so a run this long is taken as text in one token.
+            if (scanner->advance_brace_count > MAX_BRACE_RUN) {
+              while (lexer->lookahead == '{') {
+                advance(lexer);
+              }
+              scanner->advance_brace_count = 0;
+              lexer->mark_end(lexer);
+              lexer->result_symbol = TEXT;
+              return true;
+            }
           }
 
           // scan till a balanced pair of }} are found, then assume it's a valid

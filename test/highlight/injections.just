@@ -6,17 +6,11 @@ localhost := `if [ -f "foo" ]; then; echo hi; fi`
 #            ^ punctuation.special
 #                                               ^ punctuation.special
 
-# interpolation within injection
+# just does not interpolate inside backticks: the braces are shell text
 foo := `[ {{ dir(localhost) }} = "hi" ] && "bye"`
 # <- variable
 #   ^^ operator
 #      ^ punctuation.special
-#         ^^ punctuation.bracket
-#            ^^^ function.call
-#               ^ punctuation.bracket
-#                ^^^^^^^^^ variable
-#                         ^ punctuation.bracket
-#                           ^^ punctuation.bracket
 #                                               ^ punctuation.special
 
 stuff := ```

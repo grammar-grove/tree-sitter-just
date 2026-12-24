@@ -373,3 +373,148 @@ alias o := open
       (identifier))
     (identifier)
     (identifier)))
+
+================================================================================
+braces and hashes inside backticks: upstream issue 159
+================================================================================
+
+v := `go list -f '{{ .Version }}' -m x`
+w := `echo # not a comment`
+x := ```
+  printf '{{'
+```
+y := 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (external_command
+          (command_body)))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (external_command
+          (command_body)))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (external_command
+          (command_body)))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (numeric_error)))))
+
+================================================================================
+eager and attributed assignments
+================================================================================
+
+eager a := "1"
+[private]
+export b := "2"
+[private]
+c := "3"
+eager := "4"
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string))))
+  (export
+    (attribute
+      (identifier))
+    (assignment
+      (identifier)
+      (expression
+        (value
+          (string)))))
+  (assignment
+    (attribute
+      (identifier))
+    (identifier)
+    (expression
+      (value
+        (string))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string)))))
+
+================================================================================
+user-defined function, assert, logical operators and prefixed strings
+================================================================================
+
+f(a, b) := a + b
+g := assert(f("1", "2") != "", "no")
+h := env("A") || "x" && "y"
+i := x'~/a' + f"b"
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (identifier)
+    (identifier)
+    (identifier)
+    (expression
+      (value
+        (identifier))
+      (value
+        (identifier))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (function_call
+          (identifier)
+          (condition
+            (expression
+              (value
+                (function_call
+                  (identifier)
+                  (sequence
+                    (expression
+                      (value
+                        (string)))
+                    (expression
+                      (value
+                        (string)))))))
+            (expression
+              (value
+                (string))))
+          (expression
+            (value
+              (string)))))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (function_call
+          (identifier)
+          (sequence
+            (expression
+              (value
+                (string))))))
+      (value
+        (string))
+      (value
+        (string))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string))
+      (value
+        (string)))))

@@ -33,43 +33,24 @@ function comma_sep1(rule) {
  */
 function array(rule) {
   const item = field("element", rule);
-  return field(
-    "array",
-    seq(
-      "[",
-      optional(field("content", seq(comma_sep1(item), optional(item)))),
-      "]",
-    ),
-  );
+  return field("array", seq("[", optional(field("content", seq(comma_sep1(item), optional(item)))), "]"));
 }
 
 export default grammar({
   name: "just",
 
-  externals: ($) => [
-    $._indent,
-    $._dedent,
-    $._newline,
-    $.text,
-    $.error_recovery,
-  ],
+  externals: ($) => [$._indent, $._dedent, $._newline, $.text, $.error_recovery],
 
   // Allow comments, backslash-escaped newlines (with optional trailing whitespace),
   // and whitespace anywhere
   extras: ($) => [$.comment, /\\(\n|\r\n)\s*/, /\s/],
 
-  inline: ($) => [
-    $._string,
-    $._string_indented,
-    $._raw_string_indented,
-    $._expression_recurse,
-  ],
+  inline: ($) => [$._string, $._string_indented, $._raw_string_indented, $._expression_recurse],
   word: ($) => $.identifier,
 
   rules: {
     // justfile      : item* EOF
-    source_file: ($) =>
-      seq(optional(seq($.shebang, $._newline)), repeat($._item)),
+    source_file: ($) => seq(optional(seq($.shebang, $._newline)), repeat($._item)),
 
     // item          : recipe
     //               | alias
@@ -79,15 +60,7 @@ export default grammar({
     //               | module
     //               | setting
     _item: ($) =>
-      choice(
-        $.recipe,
-        $.alias,
-        $.assignment,
-        $.export,
-        $.import,
-        $.module,
-        $.setting,
-      ),
+      choice($.recipe, $.alias, $.assignment, $.export, $.function_definition, $.import, $.module, $.setting),
 
     // alias         : 'alias' NAME ':=' NAME
     alias: ($) =>
@@ -96,31 +69,42 @@ export default grammar({
         "alias",
         field("left", $.identifier),
         ":=",
+        repeat($._module_path),
         field("right", $.identifier),
       ),
     // assignment    : NAME ':=' expression _eol
     assignment: ($) =>
       seq(
-        field("left", $.identifier),
+        repeat($.attribute),
+        optional("eager"),
+        field("left", choice($.identifier, alias("eager", $.identifier))),
         ":=",
         field("right", $.expression),
         $._newline,
       ),
 
     // export        : 'export' assignment
-    export: ($) => seq("export", $.assignment),
+    export: ($) => seq(repeat($.attribute), "export", $.assignment),
+
+    // function      : NAME '(' (NAME (',' NAME)* ','?)? ')' ':=' expression eol
+    function_definition: ($) =>
+      seq(
+        field("name", $.identifier),
+        "(",
+        optional(
+          seq(field("parameter", $.identifier), repeat(seq(",", field("parameter", $.identifier))), optional(",")),
+        ),
+        ")",
+        ":=",
+        field("body", $.expression),
+        $._newline,
+      ),
 
     // import        : 'import' '?'? string?
     import: ($) => seq("import", optional("?"), $.string),
 
     // module        : 'mod' '?'? string?
-    module: ($) =>
-      seq(
-        "mod",
-        optional("?"),
-        field("name", $.identifier),
-        optional($.string),
-      ),
+    module: ($) => seq("mod", optional("?"), field("name", $.identifier), optional($.string)),
 
     // setting       : 'set' 'dotenv-load' boolean?
     //               | 'set' 'export' boolean?
@@ -131,10 +115,7 @@ export default grammar({
         seq(
           "set",
           field("left", $.identifier),
-          field(
-            "right",
-            optional(seq(":=", choice($.boolean, $.string, array($.string)))),
-          ),
+          field("right", optional(seq(":=", choice($.boolean, $.string, array($.string))))),
           $._newline,
         ),
         seq("set", "shell", ":=", field("right", array($.string)), $._newline),
@@ -152,6 +133,8 @@ export default grammar({
     _expression_inner: ($) =>
       choice(
         $.if_expression,
+        prec.left(-2, seq($._expression_recurse, "||", $._expression_recurse)),
+        prec.left(-1, seq($._expression_recurse, "&&", $._expression_recurse)),
         prec.left(2, seq($._expression_recurse, "+", $._expression_recurse)),
         prec.left(1, seq($._expression_recurse, "/", $._expression_recurse)),
         $.value,
@@ -181,11 +164,16 @@ export default grammar({
     //               | expression '=~' expression
     condition: ($) =>
       choice(
+        $._comparison,
+        // verify whether this is valid
+        $.expression,
+      ),
+
+    _comparison: ($) =>
+      choice(
         seq($.expression, "==", $.expression),
         seq($.expression, "!=", $.expression),
         seq($.expression, "=~", choice($.regex_literal, $.expression)),
-        // verify whether this is valid
-        $.expression,
       ),
 
     // Capture this special for injections
@@ -201,6 +189,7 @@ export default grammar({
       prec.left(
         choice(
           $.function_call,
+          alias($._assert_call, $.function_call),
           $.external_command,
           $.identifier,
           $.string,
@@ -209,24 +198,28 @@ export default grammar({
         ),
       ),
 
-    function_call: ($) =>
+    function_call: ($) => seq(field("name", $.identifier), "(", optional(field("arguments", $.sequence)), ")"),
+
+    // `assert` takes a condition, which no other function does.
+    _assert_call: ($) =>
       seq(
-        field("name", $.identifier),
+        field("name", alias("assert", $.identifier)),
         "(",
-        optional(field("arguments", $.sequence)),
+        field("arguments", alias($._comparison, $.condition)),
+        ",",
+        field("arguments", $.expression),
+        optional(","),
         ")",
       ),
 
-    external_command: ($) =>
-      choice(seq($._backticked), seq($._indented_backticked)),
+    external_command: ($) => choice(seq($._backticked), seq($._indented_backticked)),
 
     // sequence      : expression ',' sequence
     //               | expression ','?
     sequence: ($) => comma_sep1($.expression),
 
     // Key=value argument for attributes like [arg("x", pattern='\d+')]
-    attribute_kv_argument: ($) =>
-      seq(field("key", $.identifier), "=", field("value", $.expression)),
+    attribute_kv_argument: ($) => seq(field("key", $.identifier), "=", field("value", $.expression)),
 
     attribute: ($) =>
       seq(
@@ -237,12 +230,7 @@ export default grammar({
             seq(
               $.identifier,
               "(",
-              optional(
-                field(
-                  "argument",
-                  comma_sep1(choice($.attribute_kv_argument, $.expression)),
-                ),
-              ),
+              optional(field("argument", comma_sep1(choice($.attribute_kv_argument, $.expression)))),
               ")",
             ),
             seq($.identifier, ":", field("argument", $.expression)),
@@ -254,13 +242,7 @@ export default grammar({
 
     // A complete recipe
     // recipe        : attribute? '@'? NAME parameter* variadic_parameters? ':' dependency* body?
-    recipe: ($) =>
-      seq(
-        repeat($.attribute),
-        $.recipe_header,
-        $._newline,
-        optional($.recipe_body),
-      ),
+    recipe: ($) => seq(repeat($.attribute), $.recipe_header, $._newline, optional($.recipe_body)),
 
     recipe_header: ($) =>
       seq(
@@ -270,6 +252,8 @@ export default grammar({
           choice(
             $.identifier,
             alias("alias", $.identifier),
+            alias("assert", $.identifier),
+            alias("eager", $.identifier),
             alias("export", $.identifier),
             alias("import", $.identifier),
             alias("set", $.identifier),
@@ -280,34 +264,29 @@ export default grammar({
         optional($.dependencies),
       ),
 
-    parameters: ($) =>
-      seq(repeat($.parameter), choice($.parameter, $.variadic_parameter)),
+    parameters: ($) => seq(repeat($.parameter), choice($.parameter, $.variadic_parameter)),
 
     // FIXME: do we really have leading `$`s here?`
     // parameter     : '$'? NAME
     //               | '$'? NAME '=' value
-    parameter: ($) =>
-      seq(
-        optional("$"),
-        field("name", $.identifier),
-        optional(seq("=", field("default", $.value))),
-      ),
+    parameter: ($) => seq(optional("$"), field("name", $.identifier), optional(seq("=", field("default", $.value)))),
 
     // variadic_parameters      : '*' parameter
     //               | '+' parameter
-    variadic_parameter: ($) =>
-      seq(field("kleene", choice("*", "+")), $.parameter),
+    variadic_parameter: ($) => seq(field("kleene", choice("*", "+")), $.parameter),
 
     dependencies: ($) => repeat1(seq(optional("&&"), $.dependency)),
 
     // dependency    : NAME
     //               | '(' NAME expression* ')'
-    dependency: ($) =>
-      choice(field("name", $.identifier), $.dependency_expression),
+    dependency: ($) => choice(seq(repeat($._module_path), field("name", $.identifier)), $.dependency_expression),
+
+    // `module::` before a recipe name
+    _module_path: ($) => seq(field("module", $.identifier), "::"),
 
     // contents of `(recipe expression)`
     dependency_expression: ($) =>
-      seq("(", field("name", $.identifier), repeat($.expression), ")"),
+      seq("(", repeat($._module_path), field("name", $.identifier), repeat($.expression), ")"),
 
     // body          : INDENT line+ DEDENT
     recipe_body: ($) =>
@@ -318,26 +297,24 @@ export default grammar({
         $._dedent,
       ),
 
-    recipe_line: ($) =>
-      seq(
-        optional($.recipe_line_prefix),
-        repeat1(choice($.text, $.interpolation)),
+    recipe_line: ($) => seq(optional($.recipe_line_prefix), repeat1(choice($.text, $.interpolation))),
+
+    recipe_line_prefix: (_) =>
+      choice(
+        ...["@", "-", "?"].flatMap((a) => [
+          a,
+          ...["@", "-", "?"]
+            .filter((b) => b !== a)
+            .flatMap((b) => [a + b, ...["@", "-", "?"].filter((c) => c !== a && c !== b).map((c) => a + b + c)]),
+        ]),
       ),
 
-    recipe_line_prefix: (_) => choice("@-", "-@", "@", "-"),
-
     // Any shebang. Needs a named field to apply injection queries correctly.
-    shebang: ($) =>
-      seq(/#![ \t]*/, choice($._shebang_with_lang, $._opaque_shebang)),
+    shebang: ($) => seq(/#![ \t]*/, choice($._shebang_with_lang, $._opaque_shebang)),
 
     // Shebang with a nested `language` token that we can extract
     _shebang_with_lang: ($) =>
-      seq(
-        /\S*\//,
-        optional(seq("env", repeat(SHEBANG_ENV_FLAG))),
-        alias($.identifier, $.language),
-        /.*/,
-      ),
+      seq(/\S*\//, optional(seq("env", repeat(SHEBANG_ENV_FLAG))), alias($.identifier, $.language), /.*/),
 
     // Fallback shebang, any string
     _opaque_shebang: (_) => /[^/\n]+/,
@@ -352,22 +329,23 @@ export default grammar({
         $._raw_string_indented,
         $._string,
         // _raw_string, can't be written as a separate inline for osm reason
-        /'[^']*'/,
+        /[xf]?'[^']*'/,
       ),
 
-    _raw_string_indented: (_) => seq("'''", repeat(/./), "'''"),
-    _string: ($) => seq('"', repeat(choice($.escape_sequence, /[^\\"]+/)), '"'),
+    _raw_string_indented: (_) => seq(/[xf]?'''/, repeat(/./), "'''"),
+    _string: ($) => seq(/[xf]?"/, repeat(choice($.escape_sequence, /[^\\"]+/)), '"'),
     // We need try two separate munches so neither escape sequences nor
     // potential closing quotes get eaten.
-    _string_indented: ($) =>
-      seq('"""', repeat(choice($.escape_sequence, /[^\\]?[^\\"]+/)), '"""'),
+    _string_indented: ($) => seq(/[xf]?"""/, repeat(choice($.escape_sequence, /[^\\]?[^\\"]+/)), '"""'),
 
     escape_sequence: (_) => ESCAPE_SEQUENCE,
 
-    _backticked: ($) => seq("`", optional($.command_body), "`"),
-    _indented_backticked: ($) => seq("```", optional($.command_body), "```"),
+    _backticked: ($) => seq("`", optional(alias($._command_text, $.command_body)), "`"),
+    _indented_backticked: ($) => seq("```", optional(alias($._indented_command_text, $.command_body)), "```"),
 
-    command_body: ($) => repeat1(choice($.interpolation, /./)),
+    // The precedence keeps a `#` inside the backticks from being read as a comment.
+    _command_text: (_) => token.immediate(prec(1, /[^`]+/)),
+    _indented_command_text: (_) => token.immediate(prec(1, /([^`]|`[^`]|``[^`])+/)),
 
     // interpolation : '{{' expression '}}'
     interpolation: ($) => seq("{{", $.expression, "}}"),

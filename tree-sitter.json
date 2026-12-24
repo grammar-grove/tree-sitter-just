@@ -1,31 +1,23 @@
 {
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
   "grammars": [
     {
       "name": "just",
       "camelcase": "Just",
       "scope": "source.just",
       "path": ".",
-      "file-types": [
-        "just",
-        ".just",
-        "justfile",
-        "JUSTFILE",
-        "Justfile",
-        ".justfile",
-        ".JUSTFILE",
-        ".Justfile"
-      ],
-      "highlights": "queries-src/highlights.scm",
-      "injections": "queries-src/injections.scm",
-      "locals": "queries-src/locals.scm",
+      "file-types": ["just", ".just", "justfile", "JUSTFILE", "Justfile", ".justfile", ".JUSTFILE", ".Justfile"],
+      "highlights": "queries/highlights.scm",
+      "injections": "queries/injections.scm",
+      "locals": "queries/locals.scm",
       "injection-regex": "^(?i)just(file)?$",
       "first-line-regex": "#!\\S*bin\\S*[/ ]just"
     }
   ],
   "metadata": {
-    "version": "0.2.0",
-    "license": "MIT",
-    "description": "Justfiles grammar for tree-sitter",
+    "version": "0.3.0",
+    "license": "Apache-2.0 AND MIT",
+    "description": "Justfile grammar for tree-sitter",
     "authors": [
       {
         "name": "Anshuman Medhi",
@@ -37,15 +29,7 @@
       }
     ],
     "links": {
-      "repository": "https://github.com/casey/tree-sitter-just"
+      "repository": "https://github.com/grammar-grove/tree-sitter-just"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true
   }
 }
