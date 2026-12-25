@@ -286,7 +286,7 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
             lexer->lookahead == '\n') { // EOF without anything after {
           lexer->mark_end(lexer);
           lexer->result_symbol = TEXT;
-          return advanced_once;
+          return true; // the brace itself is text
         }
 
         if (lexer->lookahead == '{') {

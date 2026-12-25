@@ -2092,7 +2092,18 @@
               },
               {
                 "type": "PATTERN",
-                "value": "[^\\\\]?[^\\\\\"]+"
+                "value": "[^\\\\\"]+"
+              },
+              {
+                "type": "TOKEN",
+                "content": {
+                  "type": "PREC",
+                  "value": -1,
+                  "content": {
+                    "type": "PATTERN",
+                    "value": "\"\"?"
+                  }
+                }
               }
             ]
           }
@@ -2107,7 +2118,7 @@
       "type": "TOKEN",
       "content": {
         "type": "PATTERN",
-        "value": "\\\\([nrt\"\\\\]|(\\r?\\n))"
+        "value": "\\\\([nrt\"\\\\]|u\\{[0-9a-fA-F]{1,6}\\}|(\\r?\\n))"
       }
     },
     "_backticked": {

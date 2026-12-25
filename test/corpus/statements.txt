@@ -540,3 +540,25 @@ x := assert + 1
         (identifier))
       (value
         (numeric_error)))))
+
+================================================================================
+quotes in an indented string and a unicode escape
+================================================================================
+
+a := """say "" and "\t" here"""
+b := "\u{1F600}"
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string
+          (escape_sequence)))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string
+          (escape_sequence))))))

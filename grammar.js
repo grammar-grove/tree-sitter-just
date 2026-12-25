@@ -9,7 +9,7 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
-const ESCAPE_SEQUENCE = token(/\\([nrt"\\]|(\r?\n))/);
+const ESCAPE_SEQUENCE = token(/\\([nrt"\\]|u\{[0-9a-fA-F]{1,6}\}|(\r?\n))/);
 // Flags to `/usr/bin/env`, anything that starts with a dash
 const SHEBANG_ENV_FLAG = token(/-\S*/);
 
@@ -338,7 +338,9 @@ export default grammar({
     _string: ($) => seq(/[xf]?"/, repeat(choice($.escape_sequence, /[^\\"]+/)), '"'),
     // We need try two separate munches so neither escape sequences nor
     // potential closing quotes get eaten.
-    _string_indented: ($) => seq(/[xf]?"""/, repeat(choice($.escape_sequence, /[^\\]?[^\\"]+/)), '"""'),
+    // One or two quotes are content; the closing `"""` outranks them
+    _string_indented: ($) =>
+      seq(/[xf]?"""/, repeat(choice($.escape_sequence, /[^\\"]+/, token(prec(-1, /""?/)))), '"""'),
 
     escape_sequence: (_) => ESCAPE_SEQUENCE,
 
