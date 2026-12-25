@@ -77,7 +77,7 @@ export default grammar({
       seq(
         repeat($.attribute),
         optional("eager"),
-        field("left", choice($.identifier, alias("eager", $.identifier))),
+        field("left", choice($.identifier, alias("assert", $.identifier), alias("eager", $.identifier))),
         ":=",
         field("right", $.expression),
         $._newline,
@@ -192,6 +192,8 @@ export default grammar({
           alias($._assert_call, $.function_call),
           $.external_command,
           $.identifier,
+          // `assert` is a function name, but not a reserved word
+          alias("assert", $.identifier),
           $.string,
           $.numeric_error,
           seq("(", $.expression, ")"),

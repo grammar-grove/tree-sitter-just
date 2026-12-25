@@ -152,6 +152,15 @@
                 "type": "ALIAS",
                 "content": {
                   "type": "STRING",
+                  "value": "assert"
+                },
+                "named": true,
+                "value": "identifier"
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "STRING",
                   "value": "eager"
                 },
                 "named": true,
@@ -960,6 +969,15 @@
           {
             "type": "SYMBOL",
             "name": "identifier"
+          },
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "STRING",
+              "value": "assert"
+            },
+            "named": true,
+            "value": "identifier"
           },
           {
             "type": "SYMBOL",

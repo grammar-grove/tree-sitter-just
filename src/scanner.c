@@ -194,7 +194,9 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
   }
 
   if (valid_symbols[INDENT] || valid_symbols[DEDENT]) {
-    while (!lexer->eof(lexer) && isspace(lexer->lookahead)) {
+    // isspace is undefined for code points above unsigned char
+    while (!lexer->eof(lexer) && lexer->lookahead < 0x80 &&
+           isspace(lexer->lookahead)) {
       switch (lexer->lookahead) {
       case '\n':
         if (valid_symbols[INDENT]) {
@@ -231,9 +233,10 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
   }
 
   if (valid_symbols[TEXT]) {
-    if (lexer->get_column(lexer) == scanner->prev_indent &&
-        (lexer->lookahead == '\n' || lexer->lookahead == '@' ||
-         lexer->lookahead == '-')) {
+    // get_column rescans the line, so ask only where the answer matters
+    if ((lexer->lookahead == '\n' || lexer->lookahead == '@' ||
+         lexer->lookahead == '-') &&
+        lexer->get_column(lexer) == scanner->prev_indent) {
       return false;
     }
 

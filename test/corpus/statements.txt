@@ -518,3 +518,25 @@ i := x'~/a' + f"b"
         (string))
       (value
         (string)))))
+
+================================================================================
+assert as a variable name
+================================================================================
+
+assert := "a"
+x := assert + 1
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (identifier))
+      (value
+        (numeric_error)))))
