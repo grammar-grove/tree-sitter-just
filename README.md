@@ -10,6 +10,13 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for justfile
 Forked from [casey/tree-sitter-just](https://github.com/casey/tree-sitter-just) and detached from its fork network. Upstream changes are
 merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
+## Limitations
+
+- Settings only take a boolean, a string or a list of strings as their value.
+- Of the unstable features, `!` negation and `mod name::` blocks written inline are not parsed. Adding `!` makes
+  tree-sitter's error recovery quadratic on a long line of unclosed `{{`.
+- A comparison (`==`, `!=`, `=~`, `!~`) is parsed only as the condition of `if` or `assert`.
+
 ## Use
 
 This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which

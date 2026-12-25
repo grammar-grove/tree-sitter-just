@@ -60,7 +60,17 @@ export default grammar({
     //               | module
     //               | setting
     _item: ($) =>
-      choice($.recipe, $.alias, $.assignment, $.export, $.function_definition, $.import, $.module, $.setting),
+      choice(
+        $.recipe,
+        $.alias,
+        $.assignment,
+        $.export,
+        $.unexport,
+        $.function_definition,
+        $.import,
+        $.module,
+        $.setting,
+      ),
 
     // alias         : 'alias' NAME ':=' NAME
     alias: ($) =>
@@ -86,6 +96,9 @@ export default grammar({
     // export        : 'export' assignment
     export: ($) => seq(repeat($.attribute), "export", $.assignment),
 
+    // unexport      : 'unexport' NAME eol
+    unexport: ($) => seq(repeat($.attribute), "unexport", field("name", $.identifier), $._newline),
+
     // function      : NAME '(' (NAME (',' NAME)* ','?)? ')' ':=' expression eol
     function_definition: ($) =>
       seq(
@@ -100,17 +113,19 @@ export default grammar({
         $._newline,
       ),
 
-    // import        : 'import' '?'? string?
-    import: ($) => seq("import", optional("?"), $.string),
+    // import        : 'import' '?'? 'glob'? string
+    import: ($) => seq(repeat($.attribute), "import", optional("?"), optional("glob"), $.string),
 
     // module        : 'mod' '?'? string?
-    module: ($) => seq("mod", optional("?"), field("name", $.identifier), optional($.string)),
+    module: ($) => seq(repeat($.attribute), "mod", optional("?"), field("name", $.identifier), optional($.string)),
 
     // setting       : 'set' 'dotenv-load' boolean?
     //               | 'set' 'export' boolean?
     //               | 'set' 'positional-arguments' boolean?
     //               | 'set' 'shell' ':=' '[' string (',' string)* ','? ']'
-    setting: ($) =>
+    setting: ($) => seq(repeat($.attribute), $._setting),
+
+    _setting: ($) =>
       choice(
         seq(
           "set",
@@ -137,6 +152,7 @@ export default grammar({
         prec.left(-1, seq($._expression_recurse, "&&", $._expression_recurse)),
         prec.left(2, seq($._expression_recurse, "+", $._expression_recurse)),
         prec.left(1, seq($._expression_recurse, "/", $._expression_recurse)),
+        prec.left(2, seq($._expression_recurse, "++", $._expression_recurse)),
         $.value,
       ),
 
@@ -173,7 +189,7 @@ export default grammar({
       choice(
         seq($.expression, "==", $.expression),
         seq($.expression, "!=", $.expression),
-        seq($.expression, "=~", choice($.regex_literal, $.expression)),
+        seq($.expression, choice("=~", "!~"), choice($.regex_literal, $.expression)),
       ),
 
     // Capture this special for injections
@@ -197,8 +213,12 @@ export default grammar({
           $.string,
           $.numeric_error,
           seq("(", $.expression, ")"),
+          $.list,
         ),
       ),
+
+    // list          : '[' (expression (',' expression)* ','?)? ']'
+    list: ($) => seq("[", optional(seq(comma_sep1($.expression), optional(","))), "]"),
 
     function_call: ($) => seq(field("name", $.identifier), "(", optional(field("arguments", $.sequence)), ")"),
 
@@ -280,15 +300,16 @@ export default grammar({
     dependencies: ($) => repeat1(seq(optional("&&"), $.dependency)),
 
     // dependency    : NAME
-    //               | '(' NAME expression* ')'
-    dependency: ($) => choice(seq(repeat($._module_path), field("name", $.identifier)), $.dependency_expression),
+    //               | '*'? '(' NAME argument* ')'
+    dependency: ($) =>
+      choice(seq(repeat($._module_path), field("name", $.identifier)), seq(optional("*"), $.dependency_expression)),
 
     // `module::` before a recipe name
     _module_path: ($) => seq(field("module", $.identifier), "::"),
 
     // contents of `(recipe expression)`
     dependency_expression: ($) =>
-      seq("(", repeat($._module_path), field("name", $.identifier), repeat($.expression), ")"),
+      seq("(", repeat($._module_path), field("name", $.identifier), repeat(seq(optional("*"), $.expression)), ")"),
 
     // body          : INDENT line+ DEDENT
     recipe_body: ($) =>

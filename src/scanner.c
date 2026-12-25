@@ -233,8 +233,9 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
   }
 
   if (valid_symbols[TEXT]) {
-    // get_column rescans the line, so ask only where the answer matters
-    if ((lexer->lookahead == '\n' || lexer->lookahead == '@' ||
+    // get_column rescans the line, so ask only at a line start, the one place
+    // a DEDENT is valid; asking mid-line is quadratic in the line length
+    if (valid_symbols[DEDENT] && (lexer->lookahead == '\n' || lexer->lookahead == '@' ||
          lexer->lookahead == '-') &&
         lexer->get_column(lexer) == scanner->prev_indent) {
       return false;
@@ -307,6 +308,14 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
               lexer->result_symbol = TEXT;
               return true;
             }
+          }
+
+          // `{{{{` is a literal `{{`. A run that leaves at most one brace after
+          // its groups of four opens no interpolation and is all text.
+          if ((scanner->advance_brace_count + 2) % 4 < 2) {
+            scanner->advance_brace_count = 0;
+            advanced_once = true;
+            continue;
           }
 
           // scan till a balanced pair of }} are found, then assume it's a valid

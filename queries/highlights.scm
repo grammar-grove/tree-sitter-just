@@ -3,6 +3,8 @@
 [
   "export"
   "import"
+  "unexport"
+  "glob"
 ] @keyword.control.import
 
 "mod" @keyword.module
@@ -61,6 +63,8 @@
   "=="
   "!="
   "=~"
+  "!~"
+  "++"
   "@"
   "="
   "$"

@@ -562,3 +562,108 @@ b := "\u{1F600}"
       (value
         (string
           (escape_sequence))))))
+
+================================================================================
+unexport, import glob and attributes on statements
+================================================================================
+
+unexport FOO
+
+import? glob 'plugins/*.just'
+
+[doc("Contracts")]
+mod contracts 'contracts/Justfile'
+
+[unix]
+set shell := ['sh', '-cu']
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (unexport
+    (identifier))
+  (import
+    (string))
+  (module
+    (attribute
+      (identifier)
+      (expression
+        (value
+          (string))))
+    (identifier)
+    (string))
+  (setting
+    (attribute
+      (identifier))
+    (string)
+    (string)))
+
+================================================================================
+lists, concatenation and !~
+================================================================================
+
+x := ['a', 'b',]
+y := x ++ []
+w := if x !~ 'a' { 'b' } else { 'c' }
+
+build *platform: *(compile target *platform)
+  echo
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (list
+          (expression
+            (value
+              (string)))
+          (expression
+            (value
+              (string)))))))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (identifier))
+      (value
+        (list))))
+  (assignment
+    (identifier)
+    (expression
+      (if_expression
+        (condition
+          (expression
+            (value
+              (identifier)))
+          (regex_literal
+            (string)))
+        (expression
+          (value
+            (string)))
+        (else_clause
+          (expression
+            (value
+              (string)))))))
+  (recipe
+    (recipe_header
+      (identifier)
+      (parameters
+        (variadic_parameter
+          (parameter
+            (identifier))))
+      (dependencies
+        (dependency
+          (dependency_expression
+            (identifier)
+            (expression
+              (value
+                (identifier)))
+            (expression
+              (value
+                (identifier)))))))
+    (recipe_body
+      (recipe_line
+        (text)))))
