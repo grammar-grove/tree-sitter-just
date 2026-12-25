@@ -87,7 +87,15 @@ export default grammar({
       seq(
         repeat($.attribute),
         optional("eager"),
-        field("left", choice($.identifier, alias("assert", $.identifier), alias("eager", $.identifier))),
+        field(
+          "left",
+          choice(
+            $.identifier,
+            alias("assert", $.identifier),
+            alias("eager", $.identifier),
+            alias("unexport", $.identifier),
+          ),
+        ),
         ":=",
         field("right", $.expression),
         $._newline,
@@ -102,7 +110,7 @@ export default grammar({
     // function      : NAME '(' (NAME (',' NAME)* ','?)? ')' ':=' expression eol
     function_definition: ($) =>
       seq(
-        field("name", $.identifier),
+        field("name", choice($.identifier, alias("unexport", $.identifier))),
         "(",
         optional(
           seq(field("parameter", $.identifier), repeat(seq(",", field("parameter", $.identifier))), optional(",")),
@@ -117,7 +125,8 @@ export default grammar({
     import: ($) => seq(repeat($.attribute), "import", optional("?"), optional("glob"), $.string),
 
     // module        : 'mod' '?'? string?
-    module: ($) => seq(repeat($.attribute), "mod", optional("?"), field("name", $.identifier), optional($.string)),
+    module: ($) =>
+      seq(repeat($.attribute), "mod", optional("?"), field("name", $.identifier), optional($.string), $._newline),
 
     // setting       : 'set' 'dotenv-load' boolean?
     //               | 'set' 'export' boolean?
@@ -278,7 +287,9 @@ export default grammar({
             alias("eager", $.identifier),
             alias("export", $.identifier),
             alias("import", $.identifier),
+            alias("mod", $.identifier),
             alias("set", $.identifier),
+            alias("unexport", $.identifier),
           ),
         ),
         optional($.parameters),

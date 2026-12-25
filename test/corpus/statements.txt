@@ -667,3 +667,55 @@ build *platform: *(compile target *platform)
     (recipe_body
       (recipe_line
         (text)))))
+
+================================================================================
+recipes named mod and unexport
+================================================================================
+
+[private]
+mod x:
+  a
+
+unexport:
+  b
+
+mod foo
+unexport := "c"
+mod bar 'bar.just' # trailing
+unexport BAZ
+mod qux
+--------------------------------------------------------------------------------
+
+(source_file
+  (recipe
+    (attribute
+      (identifier))
+    (recipe_header
+      (identifier)
+      (parameters
+        (parameter
+          (identifier))))
+    (recipe_body
+      (recipe_line
+        (text))))
+  (recipe
+    (recipe_header
+      (identifier))
+    (recipe_body
+      (recipe_line
+        (text))))
+  (module
+    (identifier))
+  (assignment
+    (identifier)
+    (expression
+      (value
+        (string))))
+  (module
+    (identifier)
+    (string)
+    (comment))
+  (unexport
+    (identifier))
+  (module
+    (identifier)))
