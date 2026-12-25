@@ -297,6 +297,11 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
             scanner->advance_brace_count++;
             advance(lexer);
 
+            // A token at a line start may end after any whole `{{{{`.
+            if (!advanced_once && (scanner->advance_brace_count + 2) % 4 == 0) {
+              lexer->mark_end(lexer);
+            }
+
             // Every position of a long run would rescan the rest of the line,
             // so a run this long is taken as text in one token.
             if (scanner->advance_brace_count > MAX_BRACE_RUN) {
@@ -315,7 +320,20 @@ bool tree_sitter_just_external_scanner_scan(void *payload, TSLexer *lexer,
           if ((scanner->advance_brace_count + 2) % 4 < 2) {
             scanner->advance_brace_count = 0;
             advanced_once = true;
+            if (lexer->eof(lexer)) {
+              lexer->mark_end(lexer);
+              lexer->result_symbol = TEXT;
+              return true;
+            }
             continue;
+          }
+
+          // `{{{{{{ x }}` at a line start: the literal braces are text, and the
+          // interpolation after them is lexed next.
+          if (!advanced_once && scanner->advance_brace_count >= 2) {
+            scanner->advance_brace_count = 0;
+            lexer->result_symbol = TEXT;
+            return true;
           }
 
           // scan till a balanced pair of }} are found, then assume it's a valid
